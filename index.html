@@ -683,8 +683,29 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+  #fx-login { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #f4f6f4; z-index: 9999; padding: 16px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  #fx-login form { background: #fff; width: 100%; max-width: 360px; padding: 24px; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+  #fx-login h1 { font-size: 18px; margin: 0 0 4px; color: #1f5c3a; }
+  #fx-login p { font-size: 13px; color: #666; margin: 0 0 16px; }
+  #fx-login input { width: 100%; box-sizing: border-box; padding: 11px 12px; margin-bottom: 10px; border: 1px solid #cfd8cf; border-radius: 9px; font-size: 15px; }
+  #fx-login button { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: #1f5c3a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  #fx-login button:disabled { opacity: .6; }
+  #fx-login .err { color: #b3261e; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+</style>
 </head>
 <body>
+<div id="fx-login">
+  <form id="fx-login-form" autocomplete="on">
+    <h1>Fluxo Mensal · Locação de Munck</h1>
+    <p>Entre com o e-mail e a senha da empresa.</p>
+    <input id="fx-login-email" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="fx-login-pass" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <div class="err" id="fx-login-err"></div>
+    <button type="submit" id="fx-login-btn">Entrar</button>
+  </form>
+</div>
 <div id="fluxo-app" class="fluxo-root"></div>
 
 <script>
@@ -2824,7 +2845,36 @@
     return String(str).replace(/"/g, "&quot;");
   }
 
-  loadAll();
+  // ---- Login (Firebase Auth): os dados só carregam depois de entrar ----
+  const loginBox = document.getElementById("fx-login");
+  const loginForm = document.getElementById("fx-login-form");
+  const loginErr = document.getElementById("fx-login-err");
+  const loginBtn = document.getElementById("fx-login-btn");
+  let dadosCarregados = false;
+  firebase.auth().onAuthStateChanged((user) => {
+    if (user) {
+      loginBox.style.display = "none";
+      if (!dadosCarregados) { dadosCarregados = true; loadAll(); }
+    } else {
+      loginBox.style.display = "flex";
+    }
+  });
+  loginForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    loginErr.textContent = "";
+    loginBtn.disabled = true;
+    try {
+      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await firebase.auth().signInWithEmailAndPassword(
+        document.getElementById("fx-login-email").value.trim(),
+        document.getElementById("fx-login-pass").value
+      );
+    } catch (e) {
+      loginErr.textContent = "E-mail ou senha incorretos.";
+    } finally {
+      loginBtn.disabled = false;
+    }
+  });
 })();
 </script>
 

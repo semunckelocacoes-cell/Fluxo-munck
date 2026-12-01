@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "config": {
+      ".read": false,
+      ".write": false
+    },
+    "$node": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
